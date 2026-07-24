@@ -1,0 +1,5 @@
+# Nenhum arquivo PHP pode ser executado dentro desta pasta, mesmo que
+# alguém consiga enviar um arquivo com extensão disfarçada.
+<FilesMatch "\.(php|phtml|php\d?)$">
+    Require all denied
+</FilesMatch>
