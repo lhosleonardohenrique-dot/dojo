@@ -1,0 +1,85 @@
+<?php
+// dojo/tornar_admin.php
+
+require_once __DIR__ . '/includes/auth.php';
+
+// Verifica se está logado (opcional, mas seguro)
+$usuario = dojoUsuarioLogado();
+if (!$usuario) {
+    header('Location: login.php');
+    exit;
+}
+
+// Apenas o primeiro admin pode criar outros admins
+// Se quiser liberar para qualquer um, remova essa verificação
+if (empty($usuario['is_admin'])) {
+    die('❌ Apenas administradores podem executar esta ação.');
+}
+
+$pdo = dojoConectar();
+
+// Lista todos os usuários
+$stmt = $pdo->query("SELECT id, username, is_admin FROM usuarios ORDER BY id");
+$usuarios = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Se o formulário foi enviado
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['usuario_id'])) {
+    $usuarioId = (int) $_POST['usuario_id'];
+    $isAdmin = isset($_POST['is_admin']) ? 1 : 0;
+    
+    $upd = $pdo->prepare("UPDATE usuarios SET is_admin = :admin WHERE id = :id");
+    $upd->execute([':admin' => $isAdmin, ':id' => $usuarioId]);
+    
+    header('Location: tornar_admin.php?sucesso=1');
+    exit;
+}
+
+$dojoTitulo = 'Gerenciar Administradores';
+require __DIR__ . '/includes/header.php';
+?>
+
+<div class="dojo-container">
+    <h1 class="dojo-titulo">👑 Gerenciar Administradores</h1>
+    
+    <?php if (isset($_GET['sucesso'])): ?>
+        <div class="sucesso-box">✅ Alteração salva com sucesso!</div>
+    <?php endif; ?>
+
+    <div class="card">
+        <table class="ranking-tabela">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Usuário</th>
+                    <th>Admin</th>
+                    <th>Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach ($usuarios as $u): ?>
+                    <tr>
+                        <td><?= $u['id'] ?></td>
+                        <td><?= dojoEscaparHtml($u['username']) ?></td>
+                        <td><?= $u['is_admin'] ? '✅ Sim' : '❌ Não' ?></td>
+                        <td>
+                            <form method="POST" style="display:inline;">
+                                <input type="hidden" name="usuario_id" value="<?= $u['id'] ?>">
+                                <label>
+                                    <input type="checkbox" name="is_admin" value="1" <?= $u['is_admin'] ? 'checked' : '' ?>>
+                                    Tornar Admin
+                                </label>
+                                <button type="submit" class="btn" style="padding:4px 12px; font-size:12px;">Salvar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+    
+    <p style="text-align:center; color:var(--muted); font-size:14px; margin-top:20px;">
+        <a href="index.php" style="color:var(--gold);">← Voltar ao início</a>
+    </p>
+</div>
+
+<?php require __DIR__ . '/includes/footer.php'; ?>
